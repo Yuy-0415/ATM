@@ -133,53 +133,51 @@
             </div>
           </Transition>
         </div>
-        <div class="check-menu-wrapper">
-          <button
-            @click="checkAccountStatus"
-            @contextmenu.prevent="showCheckMenu = !showCheckMenu"
-            :class="['btn-action', 'status-check', {
-              loading: isCheckingStatus || (isBatchChecking && !token.skip_check),
-              disabled: token.skip_check
-            }]"
-            :disabled="isCheckingStatus || (isBatchChecking && !token.skip_check)"
-            :title="token.skip_check ? $t('tokenCard.checkDisabled') : $t('tokenCard.checkAccountStatus')"
-          >
-            <svg v-if="!isCheckingStatus && !(isBatchChecking && !token.skip_check) && !token.skip_check" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-            </svg>
-            <!-- 禁用检测时显示暂停图标 -->
-            <svg v-else-if="!isCheckingStatus && !(isBatchChecking && !token.skip_check) && token.skip_check" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-            </svg>
-            <div v-else-if="isCheckingStatus || (isBatchChecking && !token.skip_check)" class="loading-spinner"></div>
-          </button>
-          <Transition name="dropdown">
-            <div v-if="showCheckMenu" class="check-dropdown" @click.stop>
-              <button @click="toggleSkipCheck" class="check-menu-item">
-                <!-- 禁用检测图标 - 暂停 -->
-                <svg v-if="!token.skip_check" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                </svg>
-                <!-- 启用检测图标 - 播放 -->
-                <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M8 5v14l11-7z"/>
-                </svg>
-                <span>{{ token.skip_check ? $t('tokenCard.enableCheck') : $t('tokenCard.disableCheck') }}</span>
-              </button>
-            </div>
-          </Transition>
-        </div>
+        <button
+          @click="checkAccountStatus"
+          :class="['btn-action', 'status-check', {
+            loading: isCheckingStatus || isBatchChecking
+          }]"
+          :disabled="isCheckingStatus || isBatchChecking"
+          :title="$t('tokenCard.checkAccountStatus')"
+        >
+          <svg v-if="!isCheckingStatus && !isBatchChecking" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+          </svg>
+          <div v-else class="loading-spinner"></div>
+        </button>
         <button v-if="token.portal_url" @click="showPortalDialog = true" class="btn-action portal" :title="$t('tokenCard.openPortal')">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
             <path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
           </svg>
         </button>
-        <button v-if="token.portal_url" @click="handlePaymentClick" class="btn-action payment" :title="$t('tokenCard.openPayment')" :disabled="isLoadingPaymentLink">
-          <svg v-if="!isLoadingPaymentLink" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <button
+          v-if="token.portal_url"
+          @click="handlePaymentClick"
+          :class="['btn-action', 'payment', { 'already-bindcard': hasPaymentMethod }]"
+          :title="hasPaymentMethod ? $t('tokenCard.alreadyBindCard') : $t('tokenCard.openPayment')"
+          :disabled="isLoadingPaymentLink || hasPaymentMethod"
+        >
+          <svg v-if="!isLoadingPaymentLink && !hasPaymentMethod" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
             <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/>
+          </svg>
+          <!-- 已绑卡图标：带勾的卡片 -->
+          <svg v-else-if="hasPaymentMethod" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/>
+            <path d="M9 16.17L5.83 13l-1.42 1.41L9 19 19 9l-1.41-1.41z" transform="translate(0, -3) scale(0.6)" fill="currentColor"/>
           </svg>
           <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="spinning">
             <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+          </svg>
+        </button>
+        <button
+          v-if="token.auth_session"
+          @click="showTeamManager = true"
+          class="btn-action team"
+          :title="$t('tokenCard.teamManagement')"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
           </svg>
         </button>
         <button @click="$emit('edit', token)" class="btn-action edit" :title="$t('tokenCard.editToken')">
@@ -506,6 +504,14 @@
         @update-portal-url="handleUpdatePortalUrl"
       />
     </Transition>
+
+    <!-- Team Manager Modal -->
+    <TeamManager
+      v-if="token.auth_session"
+      :show="showTeamManager"
+      :auth-session="token.auth_session"
+      @close="showTeamManager = false"
+    />
   </Teleport>
 
   <!-- 复制选择弹窗 -->
@@ -523,6 +529,7 @@ import { useI18n } from 'vue-i18n'
 import ExternalLinkDialog from './ExternalLinkDialog.vue'
 import CreditUsageModal from './CreditUsageModal.vue'
 import CopyChoiceModal from './CopyChoiceModal.vue'
+import TeamManager from './TeamManager.vue'
 
 const { t } = useI18n()
 
@@ -570,6 +577,7 @@ const showTraeVersionDialog = ref(false)
 const showCopyMenu = ref(false)
 const showCreditUsageModal = ref(false)
 const showCopyChoiceModal = ref(false)
+const showTeamManager = ref(false)
 
 const DEFAULT_TAG_COLOR = '#f97316'
 
@@ -613,6 +621,9 @@ const hasStatusBadge = computed(() => {
 })
 
 const showStatusIndicator = computed(() => hasTag.value || hasStatusBadge.value)
+
+// 是否已绑卡
+const hasPaymentMethod = computed(() => props.token.has_payment_method === true)
 
 // 当前主题
 const currentTheme = ref('light')
@@ -779,11 +790,18 @@ const balanceDisplay = computed(() => {
 
   if (!portalInfo.value.data) return ''
 
+  // 优先显示额度信息,即使账号被封禁或过期
+  const credits = portalInfo.value.data.credits_balance
+  if (credits !== undefined && credits !== null) {
+    return `${t('tokenCard.balance')}: ${credits}`
+  }
+
+  // 如果没有额度信息,才显示状态文本
   const status = props.token.ban_status
   if (status === 'EXPIRED') return t('tokenCard.expired')
   if (status === 'SUSPENDED') return t('tokenCard.banned')
-  const credits = portalInfo.value.data.credits_balance
-  return `${t('tokenCard.balance')}: ${credits}`
+
+  return ''
 })
 
 const remainingCredits = computed(() => {
@@ -1326,27 +1344,6 @@ const toggleBalanceColor = () => {
   emit('token-updated')
 }
 
-// 切换跳过检测状态
-const toggleSkipCheck = () => {
-  // 切换 skip_check 状态
-  props.token.skip_check = !props.token.skip_check
-
-  // 更新时间戳，确保双向同步时使用最新版本
-  props.token.updated_at = new Date().toISOString()
-
-  // 关闭菜单
-  showCheckMenu.value = false
-
-  // 通知父组件有更新
-  emit('token-updated')
-
-  // 显示提示
-  const message = props.token.skip_check
-    ? t('messages.checkDisabled')
-    : t('messages.checkEnabled')
-  window.$notify.info(message)
-}
-
 // 深度比对两个对象是否相等
 const isEqual = (obj1, obj2) => {
   if (obj1 === obj2) return true
@@ -1368,13 +1365,8 @@ const isEqual = (obj1, obj2) => {
 
 // 检测账号状态
 const checkAccountStatus = async (showNotification = true) => {
-  // 如果禁用了检测，静默返回
-  if (props.token.skip_check) {
-    return
-  }
-
-  // 如果正在检测中，或者批量检测中（且未禁用），则返回
-  if (isCheckingStatus.value || (props.isBatchChecking && !props.token.skip_check)) return
+  // 如果正在检测中或批量检测中，则返回
+  if (isCheckingStatus.value || props.isBatchChecking) return
 
   isCheckingStatus.value = true
 
@@ -1419,19 +1411,6 @@ const checkAccountStatus = async (showNotification = true) => {
       if (props.token.ban_status !== banStatus) {
         props.token.ban_status = banStatus
         hasChanges = true
-      }
-
-      // 自动禁用封禁或过期的账号检测
-      if ((banStatus === 'SUSPENDED' || banStatus === 'EXPIRED') && !props.token.skip_check) {
-        props.token.skip_check = true
-        hasChanges = true
-        // 通知父组件有更新，触发保存
-        emit('token-updated')
-        // 显示通知
-        const autoDisableMsg = banStatus === 'SUSPENDED'
-          ? t('messages.autoDisabledBanned')
-          : t('messages.autoDisabledExpired')
-        window.$notify.info(autoDisableMsg)
       }
 
       // 比对并更新 suspensions 信息（如果有）
@@ -1617,6 +1596,14 @@ const handleUpdatePortalUrl = (portalUrl) => {
 
 // 获取绑卡链接的通用方法
 const fetchPaymentLink = async () => {
+  // 🔥 优先检查是否已绑卡（前端状态）
+  if (hasPaymentMethod.value) {
+    window.$notify.warning(t('messages.alreadyBindCard'))
+    // 关闭对话框
+    showPaymentDialog.value = false
+    return false
+  }
+
   // 如果没有auth_session,提示用户
   if (!props.token.auth_session) {
     window.$notify.warning(t('messages.authSessionRequiredForPayment'))
@@ -1647,6 +1634,27 @@ const fetchPaymentLink = async () => {
     }
   } catch (error) {
     console.error('Failed to fetch payment method link:', error)
+    const errorStr = String(error)
+    // 检查是否是已绑卡错误
+    if (errorStr.includes('ALREADY_BINDCARD')) {
+      // 提取卡片信息（如果有）
+      const cardInfoMatch = errorStr.match(/ALREADY_BINDCARD\s*\(([^)]+)\)/)
+      const cardInfo = cardInfoMatch ? cardInfoMatch[1] : ''
+      const message = cardInfo
+        ? t('messages.alreadyBindCard') + `: ${cardInfo}`
+        : t('messages.alreadyBindCard')
+      window.$notify.warning(message)
+
+      // 🔥 更新绑卡状态，触发按钮置灰
+      props.token.has_payment_method = true
+      // 清除绑卡链接（已绑卡不需要了）
+      props.token.payment_method_link = null
+      // 关闭对话框
+      showPaymentDialog.value = false
+      // 触发父组件保存
+      emit('token-updated')
+      return false
+    }
     window.$notify.error(`${t('messages.paymentLinkFetchFailed')}: ${error}`)
     return false
   } finally {
@@ -1656,6 +1664,12 @@ const fetchPaymentLink = async () => {
 
 // 处理绑卡按钮点击
 const handlePaymentClick = async () => {
+  // 如果已绑卡，不处理
+  if (hasPaymentMethod.value) {
+    window.$notify.warning(t('messages.alreadyBindCard'))
+    return
+  }
+
   // 如果已有绑卡链接,直接打开
   if (props.token.payment_method_link) {
     showPaymentDialog.value = true
@@ -2009,6 +2023,18 @@ defineExpose({
   border-color: rgba(124, 58, 237, 0.4);
 }
 
+/* 黑暗模式 - 已绑卡按钮样式 */
+[data-theme='dark'] .btn-action.payment.already-bindcard {
+  color: #6ee7b7;
+  opacity: 0.7;
+}
+
+[data-theme='dark'] .btn-action.payment.already-bindcard:hover {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.25);
+  transform: none;
+}
+
 [data-theme='dark'] .btn-action.edit {
   color: #86efac;
 }
@@ -2259,6 +2285,19 @@ defineExpose({
 .btn-action.payment:hover {
   background: rgba(124, 58, 237, 0.15);
   border-color: rgba(124, 58, 237, 0.3);
+}
+
+/* 已绑卡按钮样式 */
+.btn-action.payment.already-bindcard {
+  color: #10b981;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-action.payment.already-bindcard:hover {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.2);
+  transform: none;
 }
 
 .btn-action.edit {
